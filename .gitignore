@@ -1,0 +1,19 @@
+# Maven / build output
+target/
+*.class
+*.jar
+*.log
+
+# IDE
+.idea/
+*.iml
+nbproject/private/
+nb-configuration.xml
+.vscode/
+
+# local database settings (copy db.properties.example to db.properties and edit)
+src/main/resources/com/tea/db/db.properties
+
+# OS
+.DS_Store
+Thumbs.db
