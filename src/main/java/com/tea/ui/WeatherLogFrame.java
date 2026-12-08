@@ -82,7 +82,7 @@ public class WeatherLogFrame extends FormFrame {
 
     private WeatherLog readForm() {
         String code = code(txtCode.getText(), "Weather code", "W");
-        Date d = date(txtDate.getText(), "Date");
+        Date d = pastOrTodayDate(txtDate.getText(), "Weather date");
         double temp = number(txtTemp.getText(), "Temperature");
         double hum = number(txtHumidity.getText(), "Humidity");
         if (temp < -20 || temp > 60) throw new IllegalArgumentException("Temperature must be between -20 and 60 C.");

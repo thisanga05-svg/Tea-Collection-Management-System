@@ -114,6 +114,15 @@ public abstract class FormFrame extends JFrame {
         }
     }
 
+    /** Same as date(), but also rejects future dates (after today). */
+    protected static Date pastOrTodayDate(String text, String name) {
+        Date d = date(text, name);
+        if (d.toLocalDate().isAfter(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException(name + " cannot be in the future (after " + java.time.LocalDate.now() + ").");
+        }
+        return d;
+    }
+
     protected static String code(String text, String name) {
         String t = text == null ? "" : text.trim().toUpperCase();
         if (t.isEmpty()) throw new IllegalArgumentException(name + " is required.");
