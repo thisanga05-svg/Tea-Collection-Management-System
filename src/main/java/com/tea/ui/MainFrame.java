@@ -17,6 +17,22 @@ import java.util.List;
 import java.util.Map;
 
 public class MainFrame extends JFrame {
+    private static final Color DUOTONE_DARK = new Color(27, 67, 50);       // Deep Tea Forest Green
+    private static final Color DUOTONE_ACCENT = new Color(45, 106, 79);    // Fresh Tea Leaf Green
+    private static final Color DUOTONE_SECONDARY = new Color(64, 145, 108); // Soft Emerald
+    private static final Color DUOTONE_LIGHT_BG = new Color(240, 247, 244); // Soft Mint Cream
+    private static final Color DUOTONE_CARD_BORDER = new Color(196, 219, 208);
+    private static final Color DUOTONE_MUTED_BTN = new Color(224, 236, 230);
+    private static final Color DUOTONE_TEXT = new Color(24, 42, 34);
+    private static final Color DUOTONE_SUBTEXT = new Color(205, 230, 217);
+
+    private static final Font FONT_TITLE = new Font("Segoe UI", Font.BOLD, 22);
+    private static final Font FONT_CARD_HEADING = new Font("Segoe UI", Font.BOLD, 18);
+    private static final Font FONT_SUBTITLE = new Font("Segoe UI", Font.PLAIN, 13);
+    private static final Font FONT_LABEL = new Font("Segoe UI", Font.BOLD, 13);
+    private static final Font FONT_INPUT = new Font("Segoe UI", Font.PLAIN, 14);
+    private static final Font FONT_BUTTON = new Font("Segoe UI", Font.BOLD, 13);
+
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel container = new JPanel(cardLayout);
 
@@ -83,17 +99,92 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /**
+     * Wraps a form card inside a duotone layout: deep tea-green header banner at the top
+     * and a centered white card on a soft mint background.
+     */
+    private JPanel createDuotoneScreen(String subtitle, JPanel cardContent) {
+        JPanel outer = new JPanel(new BorderLayout());
+        outer.setBackground(DUOTONE_LIGHT_BG);
+
+        JPanel banner = new JPanel(new GridBagLayout());
+        banner.setBackground(DUOTONE_DARK);
+        banner.setBorder(BorderFactory.createEmptyBorder(22, 24, 22, 24));
+        GridBagConstraints bg = new GridBagConstraints();
+        bg.gridx = 0; bg.gridy = 0; bg.anchor = GridBagConstraints.CENTER;
+        JLabel lblApp = new JLabel("Tea Collection Management System");
+        lblApp.setFont(FONT_TITLE);
+        lblApp.setForeground(Color.WHITE);
+        banner.add(lblApp, bg);
+
+        bg.gridy = 1;
+        bg.insets = new Insets(4, 0, 0, 0);
+        JLabel lblSub = new JLabel(subtitle);
+        lblSub.setFont(FONT_SUBTITLE);
+        lblSub.setForeground(DUOTONE_SUBTEXT);
+        banner.add(lblSub, bg);
+
+        JPanel centerWrap = new JPanel(new GridBagLayout());
+        centerWrap.setBackground(DUOTONE_LIGHT_BG);
+
+        cardContent.setBackground(Color.WHITE);
+        cardContent.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(DUOTONE_CARD_BORDER, 1, true),
+            BorderFactory.createEmptyBorder(26, 34, 26, 34)
+        ));
+        centerWrap.add(cardContent);
+
+        outer.add(banner, BorderLayout.NORTH);
+        outer.add(centerWrap, BorderLayout.CENTER);
+        return outer;
+    }
+
+    /** Styles a button with a solid duotone fill that renders reliably under the Windows Look & Feel. */
+    private JButton createColoredButton(String text, Color bg, Color fg) {
+        JButton btn = new JButton(text);
+        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+        btn.setFont(FONT_BUTTON);
+        btn.setBackground(bg);
+        btn.setForeground(fg);
+        btn.setOpaque(true);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(true);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(bg.darker(), 1),
+            BorderFactory.createEmptyBorder(8, 22, 8, 22)
+        ));
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private void styleField(JComponent comp) {
+        comp.setFont(FONT_INPUT);
+        comp.setPreferredSize(new Dimension(210, 32));
+    }
+
     private JPanel createWelcomePanel() {
-        JPanel panel = new JPanel(new GridBagLayout());
+        JPanel card = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        JLabel lblWelcome = new JLabel("Welcome");
-        lblWelcome.setFont(new Font("SansSerif", Font.BOLD, 24));
+        JLabel lblWelcome = new JLabel("Welcome", SwingConstants.CENTER);
+        lblWelcome.setFont(FONT_CARD_HEADING);
+        lblWelcome.setForeground(DUOTONE_DARK);
 
-        JLabel lblPrompt = new JLabel("Enter your role:");
+        JLabel lblPrompt = new JLabel("Select your role to continue", SwingConstants.CENTER);
+        lblPrompt.setFont(FONT_SUBTITLE);
+        lblPrompt.setForeground(DUOTONE_TEXT);
+
+        JLabel lblRole = new JLabel("Role:");
+        lblRole.setFont(FONT_LABEL);
+        lblRole.setForeground(DUOTONE_TEXT);
+
         JComboBox<String> cmbRole = new JComboBox<>(new String[]{"collector", "supplier", "admin"});
-        JButton btnOk = new JButton("OK");
+        styleField(cmbRole);
+        cmbRole.setBackground(Color.WHITE);
+
+        JButton btnOk = createColoredButton("Continue", DUOTONE_ACCENT, Color.WHITE);
 
         btnOk.addActionListener(e -> {
             selectedRole = (String) cmbRole.getSelectedItem();
@@ -101,33 +192,42 @@ public class MainFrame extends JFrame {
         });
 
         gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        panel.add(lblWelcome, gbc);
+        card.add(lblWelcome, gbc);
 
-        gbc.gridy = 1;
-        panel.add(lblPrompt, gbc);
+        gbc.gridy = 1; gbc.insets = new Insets(0, 8, 14, 8);
+        card.add(lblPrompt, gbc);
 
-        gbc.gridy = 2; gbc.gridwidth = 1;
-        panel.add(new JLabel("Role:"), gbc);
+        gbc.gridy = 2; gbc.gridwidth = 1; gbc.insets = new Insets(6, 8, 6, 8);
+        card.add(lblRole, gbc);
         gbc.gridx = 1;
-        panel.add(cmbRole, gbc);
+        card.add(cmbRole, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
-        panel.add(btnOk, gbc);
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.insets = new Insets(16, 8, 4, 8);
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        btnRow.setOpaque(false);
+        btnRow.add(btnOk);
+        card.add(btnRow, gbc);
 
-        return panel;
+        return createDuotoneScreen("Leaf Collection, Batching & Factory Dispatch", card);
     }
 
     private JPanel createRoleChoicePanel(String role) {
-        JPanel panel = new JPanel(new GridBagLayout());
+        JPanel card = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(12, 12, 12, 12);
+        gbc.insets = new Insets(10, 10, 10, 10);
 
-        JLabel lblHi = new JLabel("Hi " + role);
-        lblHi.setFont(new Font("SansSerif", Font.BOLD, 22));
+        String capRole = role.substring(0, 1).toUpperCase() + role.substring(1).toLowerCase();
+        JLabel lblHi = new JLabel("Hello, " + capRole, SwingConstants.CENTER);
+        lblHi.setFont(FONT_CARD_HEADING);
+        lblHi.setForeground(DUOTONE_DARK);
 
-        JButton btnLogin = new JButton("Login");
-        JButton btnSignup = new JButton("Signup");
-        JButton btnBack = new JButton("Back");
+        JLabel lblHint = new JLabel("Choose an option below", SwingConstants.CENTER);
+        lblHint.setFont(FONT_SUBTITLE);
+        lblHint.setForeground(DUOTONE_TEXT);
+
+        JButton btnLogin = createColoredButton("Login", DUOTONE_ACCENT, Color.WHITE);
+        JButton btnSignup = createColoredButton("Signup", DUOTONE_SECONDARY, Color.WHITE);
+        JButton btnBack = createColoredButton("Back", DUOTONE_MUTED_BTN, DUOTONE_DARK);
 
         btnLogin.addActionListener(e -> {
             showCard("LOGIN", createLoginPanel(role));
@@ -156,33 +256,49 @@ public class MainFrame extends JFrame {
 
         btnBack.addActionListener(e -> cardLayout.show(container, "WELCOME"));
 
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        panel.add(lblHi, gbc);
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.HORIZONTAL;
+        card.add(lblHi, gbc);
 
-        gbc.gridy = 1; gbc.gridwidth = 1;
-        panel.add(btnLogin, gbc);
+        gbc.gridy = 1; gbc.insets = new Insets(0, 10, 14, 10);
+        card.add(lblHint, gbc);
+
+        gbc.gridy = 2; gbc.gridwidth = 1; gbc.insets = new Insets(8, 8, 8, 8);
+        card.add(btnLogin, gbc);
         gbc.gridx = 1;
-        panel.add(btnSignup, gbc);
+        card.add(btnSignup, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
-        panel.add(btnBack, gbc);
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.NONE;
+        gbc.insets = new Insets(10, 8, 4, 8);
+        card.add(btnBack, gbc);
 
-        return panel;
+        return createDuotoneScreen(capRole + " Portal", card);
     }
 
     private JPanel createLoginPanel(String role) {
-        JPanel panel = new JPanel(new GridBagLayout());
+        JPanel card = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(8, 8, 8, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        JLabel lblTitle = new JLabel(role.toUpperCase() + " LOGIN");
-        lblTitle.setFont(new Font("SansSerif", Font.BOLD, 18));
+        JLabel lblTitle = new JLabel(role.toUpperCase() + " LOGIN", SwingConstants.CENTER);
+        lblTitle.setFont(FONT_CARD_HEADING);
+        lblTitle.setForeground(DUOTONE_DARK);
+
+        JLabel lblUser = new JLabel("Username:");
+        lblUser.setFont(FONT_LABEL);
+        lblUser.setForeground(DUOTONE_TEXT);
+
+        JLabel lblPass = new JLabel("Password:");
+        lblPass.setFont(FONT_LABEL);
+        lblPass.setForeground(DUOTONE_TEXT);
 
         JTextField txtUsername = new JTextField(15);
+        styleField(txtUsername);
         JPasswordField txtPassword = new JPasswordField(15);
-        JButton btnOk = new JButton("OK");
-        JButton btnBack = new JButton("Back");
+        styleField(txtPassword);
+
+        JButton btnOk = createColoredButton("Login", DUOTONE_ACCENT, Color.WHITE);
+        JButton btnBack = createColoredButton("Back", DUOTONE_MUTED_BTN, DUOTONE_DARK);
 
         btnOk.addActionListener(e -> {
             String user = txtUsername.getText().trim();
@@ -209,25 +325,28 @@ public class MainFrame extends JFrame {
 
         btnBack.addActionListener(e -> { dropCard("LOGIN"); cardLayout.show(container, "CHOICE"); });
 
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        panel.add(lblTitle, gbc);
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2; gbc.insets = new Insets(4, 8, 16, 8);
+        card.add(lblTitle, gbc);
 
-        gbc.gridy = 1; gbc.gridwidth = 1;
-        panel.add(new JLabel("Username:"), gbc);
+        gbc.gridy = 1; gbc.gridwidth = 1; gbc.insets = new Insets(6, 8, 6, 8);
+        card.add(lblUser, gbc);
         gbc.gridx = 1;
-        panel.add(txtUsername, gbc);
+        card.add(txtUsername, gbc);
 
         gbc.gridx = 0; gbc.gridy = 2;
-        panel.add(new JLabel("Password:"), gbc);
+        card.add(lblPass, gbc);
         gbc.gridx = 1;
-        panel.add(txtPassword, gbc);
+        card.add(txtPassword, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 3;
-        panel.add(btnBack, gbc);
-        gbc.gridx = 1;
-        panel.add(btnOk, gbc);
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        btnRow.setOpaque(false);
+        btnRow.add(btnBack);
+        btnRow.add(btnOk);
 
-        return panel;
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.insets = new Insets(16, 8, 4, 8);
+        card.add(btnRow, gbc);
+
+        return createDuotoneScreen("Sign in to your account", card);
     }
 
     private void showLoginError() {
@@ -317,7 +436,8 @@ public class MainFrame extends JFrame {
         txtId.setEditable(false);
         JTextField txtName = new JTextField(15);
         JTextField txtContact = new JTextField(15);
-        JTextField txtLocation = new JTextField(15);
+        JComboBox<String> cmbLocation = new JComboBox<>(Validator.SUPPLIER_LOCATIONS);
+        cmbLocation.setSelectedIndex(-1);
         JTextField txtAccount = new JTextField(15);
         JComboBox<Collector> cmbCollector = new JComboBox<>();
         List<Collector> collectors = collectorDAO.getAll();
@@ -336,7 +456,7 @@ public class MainFrame extends JFrame {
         btnClear.addActionListener(e -> {
             txtName.setText("");
             txtContact.setText("");
-            txtLocation.setText("");
+            cmbLocation.setSelectedIndex(-1);
             txtAccount.setText("");
             txtUser.setText("");
             txtPass.setText("");
@@ -345,14 +465,14 @@ public class MainFrame extends JFrame {
         btnOk.addActionListener(e -> {
             String name = txtName.getText().trim();
             String contact = txtContact.getText().trim();
-            String loc = txtLocation.getText().trim();
+            String loc = cmbLocation.getSelectedItem() == null ? "" : ((String) cmbLocation.getSelectedItem()).trim();
             String acc = txtAccount.getText().trim();
             String user = txtUser.getText().trim();
             String pass = new String(txtPass.getPassword());
             Collector selectedCol = (Collector) cmbCollector.getSelectedItem();
 
             String err = Validator.person(name, contact, user, pass);
-            if (err == null) err = Validator.text(loc, "Location", Validator.LOCATION_MAX);
+            if (err == null) err = Validator.supplierLocation(loc);
             if (err == null) err = Validator.text(acc, "Account details", Validator.ACCOUNT_MAX);
             if (err == null && selectedCol == null) {
                 if (dbOffline || DBConnection.hasError()) {
@@ -381,7 +501,7 @@ public class MainFrame extends JFrame {
         addFormRow(panel, gbc, 0, "Supplier ID:", txtId);
         addFormRow(panel, gbc, 1, "Name:", txtName);
         addFormRow(panel, gbc, 2, "Contact No:", txtContact);
-        addFormRow(panel, gbc, 3, "Location:", txtLocation);
+        addFormRow(panel, gbc, 3, "Location:", cmbLocation);
         addFormRow(panel, gbc, 4, "Account Details:", txtAccount);
         addFormRow(panel, gbc, 5, "Collector:", cmbCollector);
         addFormRow(panel, gbc, 6, "Username:", txtUser);

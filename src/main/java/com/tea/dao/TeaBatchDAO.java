@@ -2,6 +2,7 @@ package com.tea.dao;
 
 import com.tea.db.DBConnection;
 import com.tea.model.TeaBatch;
+import com.tea.util.Validator;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -114,29 +115,39 @@ public class TeaBatchDAO {
     /** One tea batch per collector per date: a second one would stay at 0 kg because records go to the first. */
     public boolean add(TeaBatch b) {
         lastError = "";
-        if (b == null || b.getBatchDate() == null || b.getQualityGrade() == null) {
+        if (b == null || b.getBatchDate() == null) {
             return fail("Tea batch date and quality grade are required.");
         }
-        if (b.getCollectorId() > 0) {
-            try (Connection con = DBConnection.getConnection();
-                 PreparedStatement ps = con.prepareStatement("SELECT batch_id FROM tea_batch WHERE collector_id = ? AND batch_date = ?")) {
+        String gradeErr = Validator.text(b.getQualityGrade(), "Quality grade", Validator.GRADE_MAX);
+        if (gradeErr != null) return fail(gradeErr);
+        if (b.getCollectorId() <= 0) {
+            return fail("Please select a valid collector.");
+        }
+        try (Connection con = DBConnection.getConnection()) {
+            try (PreparedStatement chkCol = con.prepareStatement("SELECT 1 FROM collector WHERE collector_id = ?")) {
+                chkCol.setInt(1, b.getCollectorId());
+                try (ResultSet rs = chkCol.executeQuery()) {
+                    if (!rs.next()) return fail("Selected collector no longer exists. Please refresh and select a valid collector.");
+                }
+            }
+            try (PreparedStatement ps = con.prepareStatement("SELECT batch_id FROM tea_batch WHERE collector_id = ? AND batch_date = ?")) {
                 ps.setInt(1, b.getCollectorId());
                 ps.setDate(2, b.getBatchDate());
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) return fail(String.format("This collector already has tea batch B%03d on %s.", rs.getInt(1), b.getBatchDate()));
                 }
-            } catch (SQLException e) {
-                e.printStackTrace();
-                return fail(DBConnection.safeMessage(e, "Failed to verify existing tea batches."));
             }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return fail(DBConnection.safeMessage(e, "Failed to verify collector and existing tea batches."));
         }
         String sql = "INSERT INTO tea_batch (batch_date, total_weight, quality_grade, collector_id) VALUES (?, ?, ?, ?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setDate(1, b.getBatchDate());
             ps.setDouble(2, b.getTotalWeight());
-            ps.setString(3, b.getQualityGrade());
-            if (b.getCollectorId() > 0) ps.setInt(4, b.getCollectorId()); else ps.setNull(4, Types.INTEGER);
+            ps.setString(3, b.getQualityGrade().trim());
+            ps.setInt(4, b.getCollectorId());
             if (ps.executeUpdate() > 0) return true;
             return fail("Could not add tea batch.");
         } catch (SQLException e) {
@@ -151,10 +162,11 @@ public class TeaBatchDAO {
     /** Lets the admin replace the automatic "Pending" grade. */
     public boolean updateGrade(int batchId, String grade) {
         lastError = "";
-        if (grade == null || grade.trim().isEmpty()) return fail("Quality grade is required.");
+        String gradeErr = Validator.text(grade, "Quality grade", Validator.GRADE_MAX);
+        if (gradeErr != null) return fail(gradeErr);
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("UPDATE tea_batch SET quality_grade = ? WHERE batch_id = ?")) {
-            ps.setString(1, grade);
+            ps.setString(1, grade.trim());
             ps.setInt(2, batchId);
             if (ps.executeUpdate() > 0) return true;
             return fail(String.format("Tea batch B%03d was not found.", batchId));

@@ -14,7 +14,7 @@ public class SupplierPanel extends BasePanel {
     private final JComboBox<Collector> cmbCollector = new JComboBox<>();
     private final JTextField txtName = new JTextField();
     private final JTextField txtContact = new JTextField();
-    private final JTextField txtLocation = new JTextField();
+    private final JComboBox<String> cmbLocation = new JComboBox<>(Validator.SUPPLIER_LOCATIONS);
     private final JTextField txtAccount = new JTextField();
     private final JTextField txtUser = new JTextField();
     private final JPasswordField txtPass = new JPasswordField();
@@ -25,7 +25,8 @@ public class SupplierPanel extends BasePanel {
 
         formPanel.add(new JLabel("Name:")); formPanel.add(txtName);
         formPanel.add(new JLabel("Contact No:")); formPanel.add(txtContact);
-        formPanel.add(new JLabel("Location:")); formPanel.add(txtLocation);
+        cmbLocation.setSelectedIndex(-1);
+        formPanel.add(new JLabel("Location:")); formPanel.add(cmbLocation);
         formPanel.add(new JLabel("Account Details:")); formPanel.add(txtAccount);
         formPanel.add(new JLabel("Collector:")); formPanel.add(cmbCollector);
         formPanel.add(new JLabel("Username:")); formPanel.add(txtUser);
@@ -42,7 +43,16 @@ public class SupplierPanel extends BasePanel {
             if (ev.getValueIsAdjusting() || row < 0 || row >= shown.size()) return;
             Supplier s = shown.get(row);
             txtName.setText(s.getName()); txtContact.setText(s.getContactNo());
-            txtLocation.setText(s.getLocation()); txtAccount.setText(s.getAccountDetails());
+            cmbLocation.setSelectedIndex(-1);
+            if (s.getLocation() != null) {
+                for (int i = 0; i < cmbLocation.getItemCount(); i++) {
+                    if (cmbLocation.getItemAt(i).equalsIgnoreCase(s.getLocation().trim())) {
+                        cmbLocation.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+            txtAccount.setText(s.getAccountDetails());
             txtUser.setText(s.getUsername()); txtPass.setText("");
             cmbCollector.setSelectedIndex(-1);   // unassigned supplier (collector_id = 0) must not inherit a previous selection
             if (s.getCollectorId() > 0) {
@@ -92,7 +102,7 @@ public class SupplierPanel extends BasePanel {
     private String check(boolean adding) {
         String e = Validator.text(txtName.getText(), "Name", Validator.NAME_MAX);
         if (e == null) e = Validator.contact(txtContact.getText());
-        if (e == null) e = Validator.text(txtLocation.getText(), "Location", Validator.LOCATION_MAX);
+        if (e == null) e = Validator.supplierLocation((String) cmbLocation.getSelectedItem());
         if (e == null) e = Validator.text(txtAccount.getText(), "Account details", Validator.ACCOUNT_MAX);
         if (e == null && cmbCollector.getSelectedItem() == null) e = "Please select a collector (add a collector first if none exist).";
         if (e == null) e = Validator.username(txtUser.getText());
@@ -102,12 +112,13 @@ public class SupplierPanel extends BasePanel {
 
     private Supplier build(int id) {
         Collector sel = (Collector) cmbCollector.getSelectedItem();
-        return new Supplier(id, txtName.getText().trim(), txtContact.getText().trim(), txtLocation.getText().trim(),
+        String loc = (String) cmbLocation.getSelectedItem();
+        return new Supplier(id, txtName.getText().trim(), txtContact.getText().trim(), loc != null ? loc.trim() : "",
             txtAccount.getText().trim(), sel != null ? sel.getId() : 0, txtUser.getText().trim(), new String(txtPass.getPassword()));
     }
 
     private void clearForm() {
-        txtName.setText(""); txtContact.setText(""); txtLocation.setText(""); txtAccount.setText("");
+        txtName.setText(""); txtContact.setText(""); cmbLocation.setSelectedIndex(-1); txtAccount.setText("");
         txtUser.setText(""); txtPass.setText("");
         cmbCollector.setSelectedIndex(-1);
         table.clearSelection();

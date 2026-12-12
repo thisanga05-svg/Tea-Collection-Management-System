@@ -8,7 +8,7 @@ import java.util.Properties;
 
 public class DBConnection {
     private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost:3306/tea_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+        "jdbc:mysql://localhost:3306/tea_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8";
     private static String url = DEFAULT_URL;
     private static String user = "root";
     private static String password = "1234";

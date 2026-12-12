@@ -3,7 +3,9 @@ package com.tea.dao;
 import com.tea.db.DBConnection;
 import com.tea.model.FactoryBatch;
 import com.tea.util.TeaCalc;
+import com.tea.util.Validator;
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -110,9 +112,14 @@ public class FactoryBatchDAO {
 
     public boolean add(FactoryBatch fb) {
         lastError = "";
-        if (fb == null || fb.getDispatchDate() == null || fb.getFactoryName() == null) {
+        if (fb == null || fb.getDispatchDate() == null) {
             return fail("Dispatch date and factory name are required.");
         }
+        if (fb.getDispatchDate().toLocalDate().isAfter(LocalDate.now())) {
+            return fail("Dispatch date cannot be in the future (after " + LocalDate.now() + ").");
+        }
+        String nameErr = Validator.text(fb.getFactoryName(), "Factory name", Validator.FACTORY_MAX);
+        if (nameErr != null) return fail(nameErr);
         try (Connection con = DBConnection.getConnection()) {
             con.setAutoCommit(false);
             try {
@@ -124,7 +131,7 @@ public class FactoryBatchDAO {
                     ps.setDate(1, fb.getDispatchDate());
                     ps.setDouble(2, totalWeight);
                     ps.setDouble(3, TeaCalc.round2(fb.getCapacity()));
-                    ps.setString(4, fb.getFactoryName());
+                    ps.setString(4, fb.getFactoryName().trim());
                     if (ps.executeUpdate() == 0) {
                         con.rollback();
                         return fail("Could not add factory batch.");
@@ -161,9 +168,14 @@ public class FactoryBatchDAO {
 
     public boolean update(FactoryBatch fb) {
         lastError = "";
-        if (fb == null || fb.getFactoryBatchId() <= 0 || fb.getDispatchDate() == null || fb.getFactoryName() == null) {
+        if (fb == null || fb.getFactoryBatchId() <= 0 || fb.getDispatchDate() == null) {
             return fail("Factory batch ID, dispatch date, and factory name are required.");
         }
+        if (fb.getDispatchDate().toLocalDate().isAfter(LocalDate.now())) {
+            return fail("Dispatch date cannot be in the future (after " + LocalDate.now() + ").");
+        }
+        String nameErr = Validator.text(fb.getFactoryName(), "Factory name", Validator.FACTORY_MAX);
+        if (nameErr != null) return fail(nameErr);
         try (Connection con = DBConnection.getConnection()) {
             con.setAutoCommit(false);
             try {
@@ -195,7 +207,7 @@ public class FactoryBatchDAO {
                     ps.setDate(1, fb.getDispatchDate());
                     ps.setDouble(2, totalWeight);
                     ps.setDouble(3, TeaCalc.round2(fb.getCapacity()));
-                    ps.setString(4, fb.getFactoryName());
+                    ps.setString(4, fb.getFactoryName().trim());
                     ps.setInt(5, fb.getFactoryBatchId());
                     ps.executeUpdate();
                 }

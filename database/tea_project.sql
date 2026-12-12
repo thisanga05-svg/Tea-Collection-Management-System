@@ -7,7 +7,7 @@
 -- v11: weather moist % / condition now follow TeaCalc (humidity rules), collection records are linked to
 -- tea batches (batch_id), tea/factory batch totals equal the sum of their records' net weights.
 DROP DATABASE IF EXISTS tea_management;
-CREATE DATABASE tea_management;
+CREATE DATABASE tea_management CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE tea_management;
 
 -- Application login used by db.properties (db.user / db.password). Run this script as a MySQL admin (e.g. root).

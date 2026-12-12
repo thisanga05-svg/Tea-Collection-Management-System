@@ -106,9 +106,13 @@ public class BatchDetailsFrame extends FormFrame {
         Collector selC = (Collector) cmbCollector.getSelectedItem();
         cmbCollector.removeAllItems();
         for (Collector c : new CollectorDAO().getAll()) cmbCollector.addItem(c);
+        cmbCollector.setSelectedIndex(-1);
         if (selC != null)
             for (int i = 0; i < cmbCollector.getItemCount(); i++)
-                if (cmbCollector.getItemAt(i).getId() == selC.getId()) cmbCollector.setSelectedIndex(i);
+                if (cmbCollector.getItemAt(i).getId() == selC.getId()) {
+                    cmbCollector.setSelectedIndex(i);
+                    break;
+                }
         reloadTeaBatches();
     }
 
@@ -203,13 +207,13 @@ public class BatchDetailsFrame extends FormFrame {
 
     private void addTea() {
         try {
-            Date d = date(txtDate.getText(), "Date");
+            Date d = pastOrTodayDate(txtDate.getText(), "Dispatch date");
             String grade = txtGrade.getText().trim();
             String gradeErr = com.tea.util.Validator.text(grade, "Quality grade", com.tea.util.Validator.GRADE_MAX);
             if (gradeErr != null) throw new IllegalArgumentException(gradeErr);
             Collector c = (Collector) cmbCollector.getSelectedItem();
             if (c == null) throw new IllegalArgumentException("Please select a collector.");
-            if (!teaDao.add(new TeaBatch(0, d, 0, grade, c.getId()))) { error(teaDao.getLastError()); return; }   // weight starts at 0 and follows its collection records
+            if (!teaDao.add(new TeaBatch(0, d, 0, grade, c.getId()))) { error(teaDao.getLastError()); loadChoices(); return; }   // weight starts at 0 and follows its collection records
             reloadTeaBatches();
             showTea();
             output.setText("Tea batch added. Its weight is filled in automatically from collection records.\n\n" + output.getText());
@@ -218,12 +222,14 @@ public class BatchDetailsFrame extends FormFrame {
         }
     }
 
-    /** Accepts F001 or 1. */
+    /** Accepts F001 or 1; rejects 0, negative, or malformed IDs. */
     private int factoryId() {
         String t = txtFactoryId.getText().trim().toUpperCase();
         if (t.startsWith("F")) t = t.substring(1);
-        if (!t.matches("[0-9]{1,9}")) throw new IllegalArgumentException("Factory batch ID must look like F001.");
-        return Integer.parseInt(t);
+        if (!t.matches("[0-9]{1,9}")) throw new IllegalArgumentException("Factory batch ID must be a positive number (e.g. F001 or 1).");
+        int id = Integer.parseInt(t);
+        if (id <= 0) throw new IllegalArgumentException("Factory batch ID must be a positive number (e.g. F001 or 1).");
+        return id;
     }
 
     private void loadFactory() {
@@ -250,7 +256,7 @@ public class BatchDetailsFrame extends FormFrame {
                 if (!dbDown()) error("Factory batch F" + String.format("%03d", id) + " was not found.");
                 return;
             }
-            Date d = date(txtDate.getText(), "Date");
+            Date d = pastOrTodayDate(txtDate.getText(), "Dispatch date");
             String name = txtFactory.getText().trim();
             String nameErr = com.tea.util.Validator.text(name, "Factory name", com.tea.util.Validator.FACTORY_MAX);
             if (nameErr != null) throw new IllegalArgumentException(nameErr);
@@ -297,6 +303,7 @@ public class BatchDetailsFrame extends FormFrame {
             FactoryBatch fb = new FactoryBatch(id, d, totalWeight, capacity, name, batchIds);
             if (!(add ? factoryDao.add(fb) : factoryDao.update(fb))) {
                 error(factoryDao.getLastError());
+                reloadTeaBatches();
                 return;
             }
             reloadTeaBatches();

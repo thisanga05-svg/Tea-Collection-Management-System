@@ -57,7 +57,10 @@ public class BatchPanel extends BasePanel {
             if (dao.add(new TeaBatch(0, d, 0, txtGrade.getText().trim(), c.getId()))) {
                 txtGrade.setText("");
                 refreshData();
-            } else showError(dao.getLastError());
+            } else {
+                showError(dao.getLastError());
+                refreshData();
+            }
         });
 
         btnGrade.addActionListener(e -> {
@@ -97,9 +100,13 @@ public class BatchPanel extends BasePanel {
         java.util.List<Collector> cols = new CollectorDAO().getAll();
         if (cols.isEmpty() && checkDbDown()) return;
         for (Collector c : cols) cmbCollector.addItem(c);
+        cmbCollector.setSelectedIndex(-1);
         if (sel != null)
             for (int i = 0; i < cmbCollector.getItemCount(); i++)
-                if (cmbCollector.getItemAt(i).getId() == sel.getId()) cmbCollector.setSelectedIndex(i);
+                if (cmbCollector.getItemAt(i).getId() == sel.getId()) {
+                    cmbCollector.setSelectedIndex(i);
+                    break;
+                }
 
         tableModel.setRowCount(0);
         // a collector only sees their own batches
